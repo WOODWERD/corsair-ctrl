@@ -34,8 +34,16 @@ final class SessionStore {
     /// The eight shown on the board.
     var top: [Session] { Array(sessions.values.sorted { $0.active > $1.active }.prefix(8)) }
 
+    /// The name a card shows for where its session runs: the last part of its folder.
+    /// A session started in the Claude app without a folder runs in a space the app makes,
+    /// `…/Claude/scratch-workspaces/<id>/<id>/scratch-<date>-<code>`; that name means nothing
+    /// to a person, so it reads "No folder". The pattern is the app's own: if it changes,
+    /// the folder name shows as before.
     static func folder(_ s: Session) -> String {
-        s.cwd.isEmpty ? String(s.id.prefix(8)) : URL(fileURLWithPath: s.cwd).lastPathComponent
+        guard !s.cwd.isEmpty else { return String(s.id.prefix(8)) }
+        let last = URL(fileURLWithPath: s.cwd).lastPathComponent
+        if s.cwd.contains("/Claude/scratch-workspaces/"), last.hasPrefix("scratch-") { return "No folder" }
+        return last
     }
 
     private static func short(_ text: String, _ n: Int = 90) -> String {
