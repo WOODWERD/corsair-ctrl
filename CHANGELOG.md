@@ -2,6 +2,10 @@
 
 What changed in Corsair Ctrl, newest first. The reasons behind each change are in [spec.md](https://github.com/WOODWERD/corsair-ctrl/blob/main/spec.md).
 
+## v0.4.11 — 2026-11-28
+- The Settings icon in Glance is a plain gear.
+- The key row under the Agents cards has its own band, "02K Keys", so it reads apart from the cards.
+
 ## v0.4.10 — 2026-11-27
 - A session started in the Claude app without a folder now shows "No folder" on its card, instead of the name of the temporary space the app makes for it.
 
