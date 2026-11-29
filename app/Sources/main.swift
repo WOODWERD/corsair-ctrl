@@ -8,7 +8,7 @@ import ServiceManagement
 import ApplicationServices
 
 let PORT: UInt16 = 47616
-let VERSION = "0.4.10"
+let VERSION = "0.4.11"
 let CLAUDE_BUNDLE = "com.anthropic.claudefordesktop"
 
 struct Config: Codable {
@@ -43,6 +43,21 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     private var server: Server?
     private var front = NSWorkspace.shared.frontmostApplication
     private var markupTurn = 0
+    /// Made-up Loop reviews for looking at the Loop card on the Corsair before the reader exists:
+    /// `defaults write com.woodwerd.corsairctrl loopSample -bool true`. Nothing is read from anywhere.
+    private let loopSampleAt = Date().timeIntervalSince1970
+    private var loopSample: [[String: Any]] {
+        guard UserDefaults.standard.bool(forKey: "loopSample") else { return [] }
+        let t = loopSampleAt
+        return [
+            ["id": "lp-1", "name": "Sample House", "round": "X1.0.4", "state": "ready",
+             "note": "Sheets A-101 and A-201 changed", "open": 0, "ask": 0, "since": t - 900],
+            ["id": "lp-2", "name": "Bracket Fixture", "round": "X1.0.2", "state": "working",
+             "note": "Sheet 2 of 5", "open": 6, "ask": 0, "since": t - 70],
+            ["id": "lp-3", "name": "", "area": "Client area", "state": "ask",
+             "note": "Two questions on sheet 3", "open": 3, "ask": 2, "since": t - 5400],
+        ]
+    }
     private var shottrInstalled = false
     /// The app Grab markup uses: the one chosen in Settings, or Preview when Shottr is not installed.
     private var markupApp: String {
@@ -496,6 +511,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             "sessions": store.top.map { ["id": $0.id, "name": SessionStore.folder($0),
                                          "title": links.title(for: $0.id) ?? "", "state": $0.state,
                                          "since": $0.since, "last": $0.last] },
+            "loop": loopSample,
             "apps": appList,
             "front": front?.localizedName ?? "",
             "status": [
@@ -544,6 +560,9 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
                 if pressAreaGrab("area") { note("Grab area: drag with the mouse. It goes to the clipboard.") }
             default: break
             }
+        case "loop":
+            // The reader and the link to the Loop page come later; a sample card has nowhere to go.
+            note("Loop card tapped. Opening the set comes with the reader.")
         case "jump":
             guard let id = m["id"] as? String else { return }
             store.markRead(id)

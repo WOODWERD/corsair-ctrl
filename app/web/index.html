@@ -159,6 +159,9 @@ body.kiosk .frame{outline:0}
 .card.more{align-items:center;justify-content:center;text-align:center;border-style:dashed;border-color:var(--line-strong);background:transparent;gap:5px}
 .card.more .big{font-size:var(--t-h1);font-weight:500;font-variant-numeric:tabular-nums;line-height:1}
 .card.more .sub{font-size:var(--t-body);color:var(--ink-soft)}
+/* A WOODWERD Loop review among the session cards: same card, marked at the right of its status line. */
+.card.loop .st{width:100%}
+.card .loopmark{margin-left:auto;padding-left:8px;font-weight:500;color:var(--ink-soft)}
 .board{flex:1;min-height:0;display:flex;flex-direction:column;gap:13px}
 /* Key row under the board. With it the cards are 192 tall, so they tighten. */
 .keyrow{flex:none;height:89px;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:13px}
@@ -552,6 +555,9 @@ let hfStart = 0;
 const LABEL = { needs: "Needs you", working: "Working", done: "Done", idle: "Idle" };
 const DOT = { needs: "dot attention", working: "dot pulse", done: "dot", idle: "dot idle" };
 const ORDER = { needs: 0, working: 1, done: 2, idle: 3 };
+// WOODWERD Loop reviews. Each Loop state is drawn as the session state it behaves like.
+const LOOP_LABEL = { working: "Working", ready: "Revision ready", ask: "Needs answer", finished: "Finished" };
+const LOOP_AS = { working: "working", ready: "needs", ask: "needs", finished: "done" };
 
 function age(t) {
   const s = Math.max(0, Math.round(Date.now() / 1000 - t));
@@ -659,7 +665,13 @@ function renderBoard() {
     }
     return;
   }
-  const list = [...ST.sessions].sort((a, b) => (ORDER[a.state] - ORDER[b.state]) || (b.since - a.since));
+  const sessions = ST.sessions.map(s => ({ id: s.id, state: s.state, label: LABEL[s.state] || s.state, head: s.title || s.name,
+    last: s.last, since: s.since, foot: s.title ? s.name : s.id.slice(0, 8) }));
+  // A Loop set with no name is one whose name is kept off the board: it shows its area instead.
+  const loops = (ST.loop || []).map(l => ({ loop: true, id: l.id, state: LOOP_AS[l.state] || "idle", label: LOOP_LABEL[l.state] || l.state,
+    head: l.name ? [l.name, l.round].filter(Boolean).join(" ") : (l.area || "Loop set"), last: l.note || "", since: l.since,
+    foot: [l.open ? `${l.open} open` : "", l.ask ? `${l.ask} ${l.ask === 1 ? "question" : "questions"}` : ""].filter(Boolean).join(", ") }));
+  const list = [...sessions, ...loops].sort((a, b) => (ORDER[a.state] - ORDER[b.state]) || (b.since - a.since)).slice(0, 8);
   if (!list.length) {
     band.innerHTML = `<span class="dot idle"></span>No sessions`;
     if (boardKey !== "empty") {
@@ -673,17 +685,17 @@ function renderBoard() {
   band.innerHTML = needs ? `<span class="dot attention"></span>${needs} ${needs === 1 ? "needs" : "need"} you`
     : working ? `<span class="dot pulse"></span>${working} working` : `<span class="dot"></span>Nothing waiting`;
   // Rebuild the cards only when something other than the clock changed, so a press is never interrupted.
-  const key = JSON.stringify(list.map(s => [s.id, s.state, s.name, s.title, s.last]));
+  const key = JSON.stringify(list.map(s => [s.id, s.state, s.label, s.head, s.last, s.foot, !!s.loop]));
   if (key !== boardKey) {
     boardKey = key;
     board.innerHTML = `<div class="cards">${list.map(s => `
-      <button class="card ${s.state}" data-id="${esc(s.id)}">
-        <span class="st"><span class="${DOT[s.state] || "dot idle"}"></span>${LABEL[s.state] || esc(s.state)}</span>
-        <span class="nm">${esc(s.title || s.name)}</span>
+      <button class="card ${s.state}${s.loop ? " loop" : ""}" data-id="${esc(s.id)}"${s.loop ? ' data-loop="1"' : ""}>
+        <span class="st"><span class="${DOT[s.state] || "dot idle"}"></span>${esc(s.label)}${s.loop ? '<span class="loopmark">Loop</span>' : ""}</span>
+        <span class="nm">${esc(s.head)}</span>
         <span class="la">${esc(s.last)}</span>
-        <span class="mt"><span class="ago" data-since="${s.since}"></span><span class="fo">${esc(s.title ? s.name : s.id.slice(0, 8))}</span></span>
+        <span class="mt"><span class="ago" data-since="${s.since}"></span><span class="fo">${esc(s.foot)}</span></span>
       </button>`).join("")}</div>`;
-    board.querySelectorAll(".card").forEach(c => c.onclick = () => post({ action: "jump", id: c.dataset.id }));
+    board.querySelectorAll(".card").forEach(c => c.onclick = () => post({ action: c.dataset.loop ? "loop" : "jump", id: c.dataset.id }));
   }
   board.querySelectorAll(".ago").forEach(e => e.textContent = age(+e.dataset.since));
 }
@@ -891,12 +903,17 @@ setInterval(() => { if (ST) renderGlance(); }, 30000);
 if (!bridge) {
   const now = Date.now() / 1000;
   window.ctrlUpdate({
-    version: "0.4.10", dock: new URLSearchParams(location.search).get("dock") || "", theme: new URLSearchParams(location.search).get("theme") || "auto", markup: new URLSearchParams(location.search).has("noshottr") ? "preview" : "shottr", shottr: !new URLSearchParams(location.search).has("noshottr"), front: "Claude", lastLine: "20:41:02  Stop esp-ctrl",
+    version: "0.4.11", dock: new URLSearchParams(location.search).get("dock") || "", theme: new URLSearchParams(location.search).get("theme") || "auto", markup: new URLSearchParams(location.search).has("noshottr") ? "preview" : "shottr", shottr: !new URLSearchParams(location.search).has("noshottr"), front: "Claude", lastLine: "20:41:02  Stop esp-ctrl",
     sessions: location.search.includes("empty") ? [] : [
       { id: "3a4b7578-aaaa", name: "edge-ctrl", state: "needs", since: now - 120, last: "Claude needs your permission to use Bash" },
       { id: "7f20d1c4-bbbb", name: "esp-ctrl", state: "working", since: now - 38, last: "Using Edit" },
       { id: "a04c93e1-cccc", name: "cyd-flow-ctrl", state: "done", since: now - 360, last: "Finished" },
       { id: "5d77b012-dddd", name: "icon-ctrl", state: "idle", since: now - 3700, last: "Session started" },
+    ],
+    loop: !new URLSearchParams(location.search).has("loop") ? [] : [
+      { id: "lp-1", name: "Sample House", round: "X1.0.4", state: "ready", note: "Sheets A-101 and A-201 changed", open: 0, ask: 0, since: now - 900 },
+      { id: "lp-2", name: "Bracket Fixture", round: "X1.0.2", state: "working", note: "Sheet 2 of 5", open: 6, ask: 0, since: now - 70 },
+      { id: "lp-3", name: "", area: "Client area", state: "ask", note: "Two questions on sheet 3", open: 3, ask: 2, since: now - 5400 },
     ],
     apps: [{ id: "a", name: "Claude", installed: true, running: true, front: true }, { id: "b", name: "Fusion", installed: true, running: false, front: false },
            { id: "c", name: "Chrome", installed: true, running: true, front: false }, { id: "d", name: "Finder", installed: true, running: true, front: false },

@@ -18,7 +18,7 @@ Focus area: AI and tech lab. RANGERA and AVINI never cross into this repo.
 - `bash app/build.sh` compiles `app/Sources/*.swift`, copies `app/web/` into the bundle and signs it. There is no Xcode project.
 - `pkill -x CorsairCtrl` then `open "app/build/Corsair Ctrl.app"` restarts it. The running panel does not pick up a page edit until it is rebuilt.
 - Log: `~/Library/Logs/CorsairCtrl/app.log`. Every key press, hook event and window move writes a line. Read it before saying something works.
-- `app/web/index.html` opened in a browser is the preview: with no app behind it, it shows sample data. Flags: `?theme=dark`, `nohooks`, `noax`, `nomedia`, `keys`, `empty`.
+- `app/web/index.html` opened in a browser is the preview: with no app behind it, it shows sample data. Flags: `?theme=dark`, `nohooks`, `noax`, `nomedia`, `keys`, `empty`, `loop`.
 - Site: `bash tools/site.sh` prepares `docs/`, then `mkdocs build --strict` with `WOODWERD/ctrl-docs-theme` checked out as `docs-theme/`. The Pages workflow does the same on every push to `main`.
 
 ## Rules that are easy to break
