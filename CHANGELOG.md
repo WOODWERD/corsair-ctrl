@@ -2,6 +2,12 @@
 
 What changed in Corsair Ctrl, newest first. The reasons behind each change are in [spec.md](https://github.com/WOODWERD/corsair-ctrl/blob/main/spec.md).
 
+## v0.4.14 — 2026-11-28
+- **WOODWERD Loop reviews can show on the Agents board.** Corsair Ctrl reads a small status file from a private GitHub repo once a minute, through `gh`, and shows each open review as a card marked Loop. A tap opens the review's page in the browser. Off until a status repo is named. The Loop skill does not write the file yet, so no real review appears until it does.
+
+## v0.4.13 — 2026-11-28
+- Fixed: the key row ran down into the footer after the Keys band was added. The areas now stop where the footer starts, and the Agents cards are 170 px tall to make room for the band.
+
 ## v0.4.12 — 2026-11-28
 - First step toward showing WOODWERD Loop reviews on the Agents board: the card itself, on made-up sample data. A Loop card looks like a session card with "Loop" at the right of its status line. Nothing is read from anywhere yet, so the board is unchanged unless the sample switch is on.
 

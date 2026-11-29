@@ -20,6 +20,8 @@ The panel never takes focus. Whatever app you were working in stays in front, so
 - **Done**: Claude finished and is waiting for your next prompt. Tapping the card sets it back to Idle.
 - **Idle**: nothing is happening.
 
+Reviews from WOODWERD Loop, a drawing-review cycle run in Claude, can sit among the eight as cards marked **Loop**: Working while Claude works a submission, Revision ready or Needs answer (orange) when it is your turn, Finished for a day after the last markup closes. A tap opens the review's page in the browser. This is off until you name a status repo; see Known limits.
+
 **Key row.** Eight keys under the cards: Esc, Undo, Copy, Paste, Grab area, Grab markup, Prev app, Next app. The first four go to the app in front. Grab area presses your Mac's own shortcut for copying a screen area to the clipboard, whatever it is set to in Keyboard settings: drag an area with the mouse, then paste. Grab markup takes the same kind of capture and opens it for marking up: in [Shottr](https://shottr.cc) or in Preview, as chosen in Settings. Without Shottr it is Preview. Prev app and Next app page through every open app, one per press, most recently used first; pause four seconds and it starts over.
 
 **03 Apps.** Four pinned apps, then every other open app, most recently used first. Tap one to bring it forward. Drag the strip to scroll.
@@ -71,7 +73,8 @@ With Start at login on (Settings), the panel comes back by itself, folded or unf
 ## What it stores and sends
 - **Sessions:** for each of the last 24 sessions it saves the session id, working folder, state, a short activity line and two times, in `~/Library/Application Support/CorsairCtrl/sessions.json`. Prompt text and tool input are received from the hook and discarded; neither is written anywhere. Chat names are read from the Claude app when needed and kept in memory only.
 - **Log:** `~/Library/Logs/CorsairCtrl/app.log`, capped at about 1 MB. Event names and folder names only.
-- **Weather:** every 15 minutes it asks Open-Meteo for the forecast at the coordinates in `config.json` (Austin by default). That request is the only thing the app sends off this Mac. Set `weatherEnabled` to `false` to turn it off.
+- **Weather:** every 15 minutes it asks Open-Meteo for the forecast at the coordinates in `config.json` (Austin by default). Set `weatherEnabled` to `false` to turn it off.
+- **Loop reviews:** only if you have named a status repo. Once a minute it asks GitHub, through the `gh` tool and its own login, whether one file in that private repo has changed. Review names are kept in memory only, never in the log. The weather request and this one are the only things the app sends off this Mac.
 - **Local listener:** `127.0.0.1:47616`, this Mac only.
 
 ## Settings file
@@ -86,7 +89,7 @@ Restart the app after editing it.
 corsair-ctrl/
   spec.md             what it is and every decision, newest first
   app/                the app
-    Sources/          Swift: panel window, sessions, hooks, keys, apps, media, weather and calendar
+    Sources/          Swift: panel window, sessions, hooks, keys, apps, media, weather, calendar and Loop reviews
     web/              the panel's face (HTML, CSS, JS, bundled fonts)
     build.sh          builds and signs app/build/Corsair Ctrl.app
   docs/               the screenshot above
@@ -102,4 +105,5 @@ Open [app/web/index.html](app/web/index.html) in a browser to see the panel with
 - The panel's hands-free state is its own guess. If you stop Wispr from the Mac instead of the panel, tap Discard to reset it.
 - The top 34 px are left empty because macOS draws its menu bar there.
 - If the Dock moves onto the Corsair, taps stop: the Dock keeps an invisible window over the display it lives on. Corsair Ctrl restarts the Dock when it sees this, at most once in ten minutes, and shows a strip across the top of the panel while taps are off. The log line starts with `[dock]`.
+- Loop cards need three things: the `gh` tool signed in, a private GitHub repo holding `loop-status.json`, and its name given once with `defaults write com.woodwerd.corsairctrl loopRepo owner/name`. A public repo is refused. The card shows what the Loop skill last wrote: pressing Submit on the Loop page changes nothing on the board until Claude picks the submission up, so check a card's age. A change can take up to a minute to appear.
 - One finger only: tap, hold and drag. No pinch or two-finger gestures.

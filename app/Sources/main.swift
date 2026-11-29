@@ -8,7 +8,7 @@ import ServiceManagement
 import ApplicationServices
 
 let PORT: UInt16 = 47616
-let VERSION = "0.4.12"
+let VERSION = "0.4.14"
 let CLAUDE_BUNDLE = "com.anthropic.claudefordesktop"
 
 struct Config: Codable {
@@ -39,6 +39,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     private let links = SessionLinks()
     private let media = Media()
     private let dockGuard = DockGuard()
+    private let loop = LoopStatus()
     private var dock = ""
     private var server: Server?
     private var front = NSWorkspace.shared.frontmostApplication
@@ -95,6 +96,8 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         // Ask once for Accessibility; the voice keys need it.
         let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
         Log.write("[start] accessibility trusted: \(AXIsProcessTrustedWithOptions(opts))")
+        loop.onChange = { [weak self] in self?.push() }
+        loop.start()
 
         server = Server(port: PORT, onEvent: { [weak self] body in self?.hookEvent(body) }, onFail: { reason in
             Log.write("[fatal] cannot listen on 127.0.0.1:\(PORT): \(reason). Is Corsair Ctrl already running?")
@@ -511,7 +514,9 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             "sessions": store.top.map { ["id": $0.id, "name": SessionStore.folder($0),
                                          "title": links.title(for: $0.id) ?? "", "state": $0.state,
                                          "since": $0.since, "last": $0.last] },
-            "loop": loopSample,
+            "loop": loopSample + loop.items.map { ["id": $0.id, "name": $0.name, "area": $0.area, "round": $0.round,
+                                                   "state": $0.state, "note": $0.note, "open": $0.open, "ask": $0.ask,
+                                                   "since": $0.at] },
             "apps": appList,
             "front": front?.localizedName ?? "",
             "status": [
@@ -561,8 +566,14 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             default: break
             }
         case "loop":
-            // The reader and the link to the Loop page come later; a sample card has nowhere to go.
-            note("Loop card tapped. Opening the set comes with the reader.")
+            // Opens the Loop page at that review in the browser. The name is never logged.
+            guard let id = m["id"] as? String else { return }
+            guard let url = loop.link(for: id) else { note("Loop card tapped. It has no link to open."); return }
+            let cfg = NSWorkspace.OpenConfiguration()
+            cfg.activates = true
+            NSWorkspace.shared.open(url, configuration: cfg) { [weak self] _, err in
+                DispatchQueue.main.async { self?.note(err == nil ? "Opened the Loop review" : "Could not open the Loop review") }
+            }
         case "jump":
             guard let id = m["id"] as? String else { return }
             store.markRead(id)
