@@ -2,6 +2,14 @@
 
 What changed in Corsair Ctrl, newest first. The reasons behind each change are in [spec.md](https://github.com/WOODWERD/corsair-ctrl/blob/main/spec.md).
 
+## v0.4.18 — 2026-12-23
+- Changed: **Saved for later is now Parked**, and its button reads **Park**. Release and Dismiss are unchanged, and sessions already saved stay parked.
+- Changed: the three group headers are larger, in full ink over a 2 px rule, so they read as headers.
+- New: a group's header turns orange, with a count such as "1 of 3", when a row in it needs you. A parked row or one scrolled out of sight no longer waits unseen.
+- Changed: **Claude Duet moved from the list to Apps**, as the first tile. Apps now pins five: Duet, Claude, Chrome, Finder, Fusion. The Active group holds sessions only.
+- Changed: on a finished session you have not opened, the word **Finished** is orange.
+- Checked in the browser preview and in the log after a restart. Not yet tested by touch on the Corsair.
+
 ## v0.4.17 — 2026-12-23
 - **New: the Agents board is a list you manage.** Three groups replace the eight cards: Active, Saved for later and History, after the Tasks tab in Claude Duet. Fifteen rows show where eight cards did, and each group scrolls. Tap a row to open its session, as before.
 - **New: Save, Release and Dismiss.** Save keeps a session on the board until you release it, even after it ends. Dismiss takes a row out of History until that session does something new.

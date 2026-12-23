@@ -8,12 +8,12 @@ import ServiceManagement
 import ApplicationServices
 
 let PORT: UInt16 = 47616
-let VERSION = "0.4.17"
+let VERSION = "0.4.18"
 let CLAUDE_BUNDLE = "com.anthropic.claudefordesktop"
 let DUET_BUNDLE = "com.anthropic.aibo.macOS"
 
 struct Config: Codable {
-    var apps: [String] = [CLAUDE_BUNDLE, "com.autodesk.fusion360", "com.google.Chrome", "com.apple.finder"]
+    var apps: [String] = [DUET_BUNDLE, CLAUDE_BUNDLE, "com.google.Chrome", "com.apple.finder", "com.autodesk.fusion360"]
     var weatherEnabled = true
     var place = "Austin"
     var latitude = 30.27
@@ -85,7 +85,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         let cfg = Config.load(dir)
         store = SessionStore(dir: dir)
         hooks = Hooks(dir: dir, port: PORT)
-        apps = Apps(ids: Array(cfg.apps.prefix(4)))
+        apps = Apps(ids: Array(cfg.apps.prefix(5)))
         glance = Glance(place: .init(enabled: cfg.weatherEnabled, label: cfg.place, latitude: cfg.latitude, longitude: cfg.longitude))
         super.init()
     }
@@ -625,14 +625,14 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
                 }
             }
         case "save", "release":
-            // Saved for later: a session is kept in the store, a Loop review by its id in the app's settings.
+            // Parked: a session is kept in the store, a Loop review by its id in the app's settings.
             guard let id = m["id"] as? String else { return }
             let on = action == "save"
             if m["loop"] as? Bool == true {
                 var ids = loopSaved
                 if on { ids.insert(id) } else { ids.remove(id) }
                 UserDefaults.standard.set(Array(ids), forKey: "loopSaved")
-                note(on ? "Saved a Loop review for later" : "Released a Loop review")
+                note(on ? "Parked a Loop review" : "Released a Loop review")
             } else if let line = store.setSaved(id, on) { note(line) }
             push()
         case "dismiss":
@@ -645,19 +645,6 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
                 note("Dismissed a Loop review")
             } else if let line = store.dismiss(id) { note(line) }
             push()
-        case "duet":
-            // Launch Services is asked off the main thread, which the touch driver needs free.
-            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-                guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: DUET_BUNDLE) else {
-                    DispatchQueue.main.async { self?.note("Claude Duet is not installed") }
-                    return
-                }
-                let cfg = NSWorkspace.OpenConfiguration()
-                cfg.activates = true
-                NSWorkspace.shared.openApplication(at: url, configuration: cfg) { _, err in
-                    DispatchQueue.main.async { self?.note(err == nil ? "Opened Claude Duet" : "Could not open Claude Duet") }
-                }
-            }
         case "new":
             let kind = m["what"] as? String ?? "chat"
             let (url, what) = kind == "code" ? (SessionLinks.newCode, "New Code session")

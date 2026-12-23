@@ -38,7 +38,7 @@ final class SessionStore {
     /// Everything the board lists, newest first. The page sorts it into its groups.
     var board: [Session] { sessions.values.sorted { $0.active > $1.active } }
 
-    /// Saves a session for later, or releases it. A released session that has ended leaves the board.
+    /// Parks a session (the board's Parked group; the mark is still called saved), or releases it. A released session that has ended leaves the board.
     func setSaved(_ id: String, _ on: Bool) -> String? {
         guard var s = sessions[id] else { return nil }
         let name = SessionStore.folder(s)
@@ -46,7 +46,7 @@ final class SessionStore {
         s.saved = on ? true : nil
         sessions[id] = s
         save()
-        return on ? "Saved \(name) for later" : "Released \(name)"
+        return on ? "Parked \(name)" : "Released \(name)"
     }
 
     /// Takes a session off the board. Its next event puts it back.

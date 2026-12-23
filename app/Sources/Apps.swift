@@ -1,8 +1,8 @@
 import Cocoa
 
-/// The Apps strip: four pinned apps first, then every other app that is open.
+/// The Apps strip: up to five pinned apps first, then every other app that is open.
 final class Apps {
-    let ids: [String]                       // the pinned four, by bundle identifier
+    let ids: [String]                       // the pinned apps, by bundle identifier
     private var urls: [String: URL] = [:]
     private var names: [String: String] = [:]
     private let work = DispatchQueue(label: "com.woodwerd.corsairctrl.icons", qos: .utility)
@@ -74,7 +74,7 @@ final class Apps {
     private static func short(_ name: String) -> String {
         var n = name
         if n.hasSuffix(".app") { n.removeLast(4) }
-        for prefix in ["Autodesk ", "Google ", "Microsoft ", "Adobe "] where n.hasPrefix(prefix) { n.removeFirst(prefix.count) }
+        for prefix in ["Autodesk ", "Google ", "Microsoft ", "Adobe ", "Claude "] where n.hasPrefix(prefix) { n.removeFirst(prefix.count) }
         return n
     }
 

@@ -16,10 +16,10 @@ The panel never takes focus. Whatever app you were working in stays in front, so
 **02 Agents.** A list of your Claude Code sessions in three groups, modelled on the Tasks tab in Claude Duet. Tap a row to open that session in Claude.
 
 - **Active**: sessions that need you, are working, or have finished and not been opened yet.
-- **Saved for later**: sessions you saved with **Save**. A saved session stays until you tap **Release**, even after it ends, when it reads Closed.
+- **Parked**: sessions you parked with **Park**. A parked session stays until you tap **Release**, even after it ends, when it reads Closed.
 - **History**: idle sessions and finished ones you have opened, newest first. **Dismiss** takes one off the list; it returns if that session does something new.
 
-Five rows show in each group and the rest scroll; the number in the group's header is the full count. The first row of Active, **Claude Duet**, brings the Duet app forward. The panel cannot read Duet's own tasks.
+Five rows show in each group and the rest scroll; the number in the group's header is the full count. A finished session you have not opened reads **Finished** in orange. The panel cannot read Claude Duet's own tasks; Duet itself is the first tile in Apps.
 
 A session is in one of four states:
 
@@ -32,7 +32,7 @@ Reviews from WOODWERD Loop, a drawing-review cycle run in Claude, sit in the sam
 
 **Key row.** Eight keys under the cards: Esc, Undo, Copy, Paste, Grab area, Grab markup, Prev app, Next app. The first four go to the app in front. Grab area presses your Mac's own shortcut for copying a screen area to the clipboard, whatever it is set to in Keyboard settings: drag an area with the mouse, then paste. Grab markup takes the same kind of capture and opens it for marking up: in [Shottr](https://shottr.cc) or in Preview, as chosen in Settings. Without Shottr it is Preview. Prev app and Next app page through every open app, one per press, most recently used first; pause four seconds and it starts over.
 
-**03 Apps.** Four pinned apps, then every other open app, most recently used first. Tap one to bring it forward. Drag the strip to scroll.
+**03 Apps.** Five pinned apps (Duet, Claude, Chrome, Finder and Fusion unless you change them), then every other open app, most recently used first. Tap one to bring it forward. Drag the strip to scroll.
 
 **04 Media Ctrl.** What is playing in Spotify or Apple Music, with previous, play or pause, next, volume, and a **More** view (skip 15 seconds, shuffle, repeat, like, mute). The accent follows the player: green for Spotify, red for Music. With neither playing, the buttons send the system media keys.
 
@@ -84,7 +84,7 @@ macOS opens an app's next window on the display its last one was on, so an app t
 One limit: if an app is full screen on the Corsair, a new window can land on the Corsair's desktop behind it, where Corsair Ctrl cannot reach it. Mission Control shows it.
 
 ## What it stores and sends
-- **Sessions:** for each of the last 24 sessions, and every session you saved for later, it saves the session id, working folder, state, a short activity line, two times and whether it is saved or closed, in `~/Library/Application Support/CorsairCtrl/sessions.json`. Prompt text and tool input are received from the hook and discarded; neither is written anywhere. Chat names are read from the Claude app when needed and kept in memory only.
+- **Sessions:** for each of the last 24 sessions, and every session you parked, it saves the session id, working folder, state, a short activity line, two times and whether it is parked or closed, in `~/Library/Application Support/CorsairCtrl/sessions.json`. Prompt text and tool input are received from the hook and discarded; neither is written anywhere. Chat names are read from the Claude app when needed and kept in memory only.
 - **Log:** `~/Library/Logs/CorsairCtrl/app.log`, kept to about 1 MB, with the stretch before it in `app.log.1`. Event names and folder names only.
 - **Weather:** every 15 minutes it asks Open-Meteo for the forecast at the coordinates in `config.json` (Austin by default). Set `weatherEnabled` to `false` to turn it off.
 - **Loop reviews:** only if you have named a status repo. Once a minute it asks GitHub, through the `gh` tool and its own login, whether one file in that private repo has changed. Review names are kept in memory only, never in the log. The weather request and this one are the only things the app sends off this Mac.
@@ -92,7 +92,7 @@ One limit: if an app is full screen on the Corsair, a new window can land on the
 
 ## Settings file
 `~/Library/Application Support/CorsairCtrl/config.json`, written on first run:
-- `apps`: the four bundle identifiers on the Apps strip.
+- `apps`: up to five bundle identifiers pinned on the Apps strip, in order.
 - `weatherEnabled`, `place`, `latitude`, `longitude`.
 
 Restart the app after editing it.

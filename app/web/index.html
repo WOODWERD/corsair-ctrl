@@ -154,8 +154,12 @@ body.kiosk .frame{outline:0}
 /* The Agents board as a list (v0.4.17): three groups, Dense-list rows at the 65 px touch minimum. */
 .tl-cols{flex:1;min-height:0;display:grid;grid-template-columns:370fr 370fr 421fr;gap:13px}
 .tl-col{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:13px;overflow:hidden}
-.tl-head{flex:none;height:24px;display:flex;align-items:center;gap:8px;padding:0 13px;border-bottom:1px solid var(--line-strong);font-size:var(--t-micro);font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
-.tl-head b{margin-left:auto;font-family:var(--mono);font-weight:500;letter-spacing:0;color:var(--ink)}
+.tl-head{flex:none;height:24px;display:flex;align-items:center;gap:8px;padding:0 13px;border-bottom:2px solid var(--ink);background:var(--ground);font-size:var(--t-cap);font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+/* Finished and not yet opened: the word itself is in the attention colour. Loop rows are left alone. */
+.tl-row.done .tl-go:not([data-loop]) .tl-la{color:var(--attention);font-weight:600}
+.tl-head.needs{border-bottom-color:var(--attention);background:var(--attention-tint)}
+.tl-head.needs b{color:var(--ink)}
+.tl-head b{display:flex;align-items:center;gap:8px;margin-left:auto;font-family:var(--mono);font-weight:500;letter-spacing:0;color:var(--ink-soft)}
 .tl-list{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
 .tl-list::-webkit-scrollbar{display:none}
 .tl-row{height:65px;display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
@@ -719,15 +723,12 @@ function renderBoard() {
           <span class="tl-tx"><span class="tl-nm">${esc(s.head)}</span>
           <span class="tl-de"><span class="ago" data-since="${s.since}"></span><span class="tl-la">${esc(s.last)}</span></span></span>
           ${s.loop ? '<span class="tl-mark">Loop</span>' : ""}</button>${acts}</div>`;
-    const col = (name, rows, body, none) => `<div class="tl-col"><div class="tl-head">${name}<b>${rows.length}</b></div>
+    const col = (name, rows, body, none) => `<div class="tl-col"><div class="tl-head${rows.some(s => s.state === "needs") ? " needs" : ""}">${name}<b>${rows.some(s => s.state === "needs") ? `<span class="dot attention"></span>${rows.filter(s => s.state === "needs").length} of ` : ""}${rows.length}</b></div>
       <div class="tl-list">${body}${rows.length ? "" : `<div class="tl-none">${none}</div>`}</div></div>`;
-    const duet = `<div class="tl-row"><button class="tl-go" data-do="duet"><span class="tl-gap"></span>
-      <span class="tl-tx"><span class="tl-nm">Claude Duet</span><span class="tl-de"><span class="tl-la">Bring Duet to the front</span></span></span>
-      <span class="tl-mark">Open</span></button></div>`;
     board.innerHTML = `<div class="tl-cols">
-      ${col("Active", active, duet + active.map(s => row(s, act(s, "save", "Save"))).join(""), "")}
-      ${col("Saved for later", saved, saved.map(s => row(s, act(s, "release", "Release"))).join(""), "Nothing saved. Save keeps a session here until you release it.")}
-      ${col("History", history, history.map(s => row(s, act(s, "save", "Save") + act(s, "dismiss", "Dismiss"))).join(""), "Nothing finished yet.")}</div>`;
+      ${col("Active", active, active.map(s => row(s, act(s, "save", "Park"))).join(""), "Nothing active.")}
+      ${col("Parked", saved, saved.map(s => row(s, act(s, "release", "Release"))).join(""), "Nothing parked. Park keeps a session here until you release it.")}
+      ${col("History", history, history.map(s => row(s, act(s, "save", "Park") + act(s, "dismiss", "Dismiss"))).join(""), "Nothing finished yet.")}</div>`;
     board.querySelectorAll(".tl-go, .tl-act").forEach(c => c.onclick = () => {
       const m = { action: c.dataset.do || (c.dataset.loop ? "loop" : "jump"), id: c.dataset.id, loop: !!c.dataset.loop };
       bridge ? post(m) : mock(m, !!c.dataset.loop);
@@ -740,7 +741,7 @@ function renderBoard() {
   }
   board.querySelectorAll(".ago").forEach(e => e.textContent = age(+e.dataset.since));
 }
-/* Preview only: with no app behind the page, Save, Release, Dismiss and a tap act on the sample data. */
+/* Preview only: with no app behind the page, Park, Release, Dismiss and a tap act on the sample data. */
 function mock(m, loop) {
   const list = loop ? ST.loop : ST.sessions, s = list.find(x => x.id === m.id);
   if (m.action === "save" && s) s.saved = true;
@@ -968,7 +969,7 @@ setInterval(() => { if (ST) renderGlance(); }, 30000);
 if (!bridge) {
   const now = Date.now() / 1000;
   window.ctrlUpdate({
-    version: "0.4.17", door: { on: true, allow: [{ id: "s", name: "Spotify" }], moved: new URLSearchParams(location.search).has("door") ? { seq: 1, app: "TextEdit", at: now + 1e6 } : {} }, dock: new URLSearchParams(location.search).get("dock") || "", theme: new URLSearchParams(location.search).get("theme") || "auto", markup: new URLSearchParams(location.search).has("noshottr") ? "preview" : "shottr", shottr: !new URLSearchParams(location.search).has("noshottr"), front: "Claude", lastLine: "20:41:02  Stop esp-ctrl",
+    version: "0.4.18", door: { on: true, allow: [{ id: "s", name: "Spotify" }], moved: new URLSearchParams(location.search).has("door") ? { seq: 1, app: "TextEdit", at: now + 1e6 } : {} }, dock: new URLSearchParams(location.search).get("dock") || "", theme: new URLSearchParams(location.search).get("theme") || "auto", markup: new URLSearchParams(location.search).has("noshottr") ? "preview" : "shottr", shottr: !new URLSearchParams(location.search).has("noshottr"), front: "Claude", lastLine: "20:41:02  Stop esp-ctrl",
     sessions: location.search.includes("empty") ? [] : [
       { id: "3a4b7578-aaaa", name: "corsair-ctrl", title: "Agents board as a list", state: "needs", since: now - 120, last: "Needs your permission to use Bash" },
       { id: "7f20d1c4-bbbb", name: "esp-ctrl", title: "Flash page wording", state: "working", since: now - 38, last: "Using Edit" },
@@ -987,8 +988,9 @@ if (!bridge) {
       { id: "lp-2", name: "Bracket Fixture", round: "X1.0.2", state: "working", note: "Sheet 2 of 5", open: 6, ask: 0, since: now - 70 },
       { id: "lp-3", name: "", area: "Client area", state: "ask", note: "Two questions on sheet 3", open: 3, ask: 2, since: now - 5400 },
     ],
-    apps: [{ id: "a", name: "Claude", installed: true, running: true, front: true }, { id: "b", name: "Fusion", installed: true, running: false, front: false },
+    apps: [{ id: "z", name: "Duet", installed: true, running: true, front: false }, { id: "a", name: "Claude", installed: true, running: true, front: true },
            { id: "c", name: "Chrome", installed: true, running: true, front: false }, { id: "d", name: "Finder", installed: true, running: true, front: false },
+           { id: "b", name: "Fusion", installed: true, running: false, front: false },
            { id: "e", name: "Messages", installed: true, running: true, front: false, pinned: false }, { id: "f", name: "Spotify", installed: true, running: true, front: false, pinned: false },
            { id: "g", name: "System Settings", installed: true, running: true, front: false, pinned: false }, { id: "h", name: "TextEdit", installed: true, running: true, front: false, pinned: false }],
     status: { hooks: !location.search.includes("nohooks"), lastEvent: now, touch: true, ax: !location.search.includes("noax"), wispr: true, login: false },
