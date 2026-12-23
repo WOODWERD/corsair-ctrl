@@ -7,11 +7,14 @@ struct Session: Codable {
     var since: Double      // when it entered this state
     var last: String       // short activity line; never prompt text
     var active: Double     // most recent event of any kind
+    var saved: Bool?       // saved for later: kept until released
+    var closed: Bool?      // its session has ended; only a saved one is kept past that
 }
 
-/// Keeps the most recently active Claude Code sessions. The board shows the newest
-/// eight; a card leaves only when a ninth, newer session pushes it off. Saved to disk
-/// so the board survives an app restart. Prompt text and tool input are discarded.
+/// Keeps the most recently active Claude Code sessions for the board's list: the newest
+/// 24, and every session saved for later however old. A saved session stays when it
+/// ends, marked closed. Saved to disk so the board survives an app restart. Prompt
+/// text and tool input are discarded.
 final class SessionStore {
     private(set) var sessions: [String: Session] = [:]
     private(set) var lastEvent: Double = 0
@@ -26,13 +29,33 @@ final class SessionStore {
     }
 
     private func save() {
-        let list = sessions.values.sorted { $0.active > $1.active }.prefix(keep)
+        let byNewest = sessions.values.sorted { $0.active > $1.active }
+        let list = byNewest.filter { $0.saved == true } + byNewest.filter { $0.saved != true }.prefix(keep)
         sessions = Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) })
-        if let d = try? JSONEncoder().encode(Array(list)) { try? d.write(to: url, options: .atomic) }
+        if let d = try? JSONEncoder().encode(list) { try? d.write(to: url, options: .atomic) }
     }
 
-    /// The eight shown on the board.
-    var top: [Session] { Array(sessions.values.sorted { $0.active > $1.active }.prefix(8)) }
+    /// Everything the board lists, newest first. The page sorts it into its groups.
+    var board: [Session] { sessions.values.sorted { $0.active > $1.active } }
+
+    /// Saves a session for later, or releases it. A released session that has ended leaves the board.
+    func setSaved(_ id: String, _ on: Bool) -> String? {
+        guard var s = sessions[id] else { return nil }
+        let name = SessionStore.folder(s)
+        if !on, s.closed == true { sessions[id] = nil; save(); return "Released \(name); its session had ended" }
+        s.saved = on ? true : nil
+        sessions[id] = s
+        save()
+        return on ? "Saved \(name) for later" : "Released \(name)"
+    }
+
+    /// Takes a session off the board. Its next event puts it back.
+    func dismiss(_ id: String) -> String? {
+        guard let s = sessions[id] else { return nil }
+        sessions[id] = nil
+        save()
+        return "Dismissed \(SessionStore.folder(s))"
+    }
 
     /// The name a card shows for where its session runs: the last part of its folder.
     /// A session started in the Claude app without a folder runs in a space the app makes,
@@ -66,13 +89,19 @@ final class SessionStore {
 
         if ev == "SessionEnd" {
             let name = sessions[sid].map(SessionStore.folder) ?? String(sid.prefix(8))
-            sessions[sid] = nil
+            if var kept = sessions[sid], kept.saved == true {
+                kept.closed = true; kept.state = "idle"; kept.since = now; kept.last = "Closed"
+                sessions[sid] = kept
+            } else {
+                sessions[sid] = nil
+            }
             save()
             return "SessionEnd \(name)"
         }
 
         var s = sessions[sid] ?? Session(id: sid, cwd: cwd, state: "idle", since: now, last: "", active: now)
         if !cwd.isEmpty { s.cwd = cwd }
+        s.closed = nil
         s.active = now
         func mark(_ state: String, _ last: String?) {
             if s.state != state { s.state = state; s.since = now }

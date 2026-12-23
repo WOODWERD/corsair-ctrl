@@ -13,14 +13,22 @@ The panel never takes focus. Whatever app you were working in stays in front, so
 
 **Fold rail.** The narrow strip with the double arrow folds the panel down to Glance alone. The rest of the Corsair then works as a normal screen. Tap it again to bring the panel back.
 
-**02 Agents.** One card for each of the last eight Claude Code sessions. Tap a card to open that session in Claude. A card is in one of four states:
+**02 Agents.** A list of your Claude Code sessions in three groups, modelled on the Tasks tab in Claude Duet. Tap a row to open that session in Claude.
+
+- **Active**: sessions that need you, are working, or have finished and not been opened yet.
+- **Saved for later**: sessions you saved with **Save**. A saved session stays until you tap **Release**, even after it ends, when it reads Closed.
+- **History**: idle sessions and finished ones you have opened, newest first. **Dismiss** takes one off the list; it returns if that session does something new.
+
+Five rows show in each group and the rest scroll; the number in the group's header is the full count. The first row of Active, **Claude Duet**, brings the Duet app forward. The panel cannot read Duet's own tasks.
+
+A session is in one of four states:
 
 - **Needs you** (orange): Claude is waiting on a permission or an answer.
 - **Working**: Claude is running.
-- **Done**: Claude finished and is waiting for your next prompt. Tapping the card sets it back to Idle.
+- **Done**: Claude finished and is waiting for your next prompt. Tapping the row sets it back to Idle and moves it to History.
 - **Idle**: nothing is happening.
 
-Reviews from WOODWERD Loop, a drawing-review cycle run in Claude, can sit among the eight as cards marked **Loop**: Working while Claude works a submission, Revision ready or Needs answer (orange) when it is your turn, Finished for a day after the last markup closes. A tap opens the review's page in the browser. This is off until you name a status repo; see Known limits.
+Reviews from WOODWERD Loop, a drawing-review cycle run in Claude, sit in the same list as rows marked **Loop**: Working while Claude works a submission, Revision ready or Needs answer (orange) when it is your turn, Finished for a day after the last markup closes. A tap opens the review's page in the browser. This is off until you name a status repo; see Known limits.
 
 **Key row.** Eight keys under the cards: Esc, Undo, Copy, Paste, Grab area, Grab markup, Prev app, Next app. The first four go to the app in front. Grab area presses your Mac's own shortcut for copying a screen area to the clipboard, whatever it is set to in Keyboard settings: drag an area with the mouse, then paste. Grab markup takes the same kind of capture and opens it for marking up: in [Shottr](https://shottr.cc) or in Preview, as chosen in Settings. Without Shottr it is Preview. Prev app and Next app page through every open app, one per press, most recently used first; pause four seconds and it starts over.
 
@@ -70,9 +78,14 @@ To quit: Settings > Quit on the panel, or `pkill -x CorsairCtrl`.
 ## After a reboot
 With Start at login on (Settings), the panel comes back by itself, folded or unfolded as you left it. To have one app waiting beside the folded panel, bring that app to the front, open Settings and tap "Open <app> at start". At each launch the panel opens it and moves its window to the right of the fold rail.
 
+## Keeping other windows off the Corsair
+macOS opens an app's next window on the display its last one was on, so an app that was once on the Corsair keeps coming back to it. In Settings, turn on **Keep new windows off the Corsair**. From then on a window that newly opens on the Corsair is moved to the middle of your main display, and a strip on the panel says which app it was, with **Undo** and **Allow**. Apps on the allow-list are left alone; it starts with Spotify. To add one, bring it to the front and tap "Allow <app>" in Settings. Windows that were already there, and windows you drag there, are never moved.
+
+One limit: if an app is full screen on the Corsair, a new window can land on the Corsair's desktop behind it, where Corsair Ctrl cannot reach it. Mission Control shows it.
+
 ## What it stores and sends
-- **Sessions:** for each of the last 24 sessions it saves the session id, working folder, state, a short activity line and two times, in `~/Library/Application Support/CorsairCtrl/sessions.json`. Prompt text and tool input are received from the hook and discarded; neither is written anywhere. Chat names are read from the Claude app when needed and kept in memory only.
-- **Log:** `~/Library/Logs/CorsairCtrl/app.log`, capped at about 1 MB. Event names and folder names only.
+- **Sessions:** for each of the last 24 sessions, and every session you saved for later, it saves the session id, working folder, state, a short activity line, two times and whether it is saved or closed, in `~/Library/Application Support/CorsairCtrl/sessions.json`. Prompt text and tool input are received from the hook and discarded; neither is written anywhere. Chat names are read from the Claude app when needed and kept in memory only.
+- **Log:** `~/Library/Logs/CorsairCtrl/app.log`, kept to about 1 MB, with the stretch before it in `app.log.1`. Event names and folder names only.
 - **Weather:** every 15 minutes it asks Open-Meteo for the forecast at the coordinates in `config.json` (Austin by default). Set `weatherEnabled` to `false` to turn it off.
 - **Loop reviews:** only if you have named a status repo. Once a minute it asks GitHub, through the `gh` tool and its own login, whether one file in that private repo has changed. Review names are kept in memory only, never in the log. The weather request and this one are the only things the app sends off this Mac.
 - **Local listener:** `127.0.0.1:47616`, this Mac only.
@@ -101,7 +114,7 @@ Open [app/web/index.html](app/web/index.html) in a browser to see the panel with
 ## Known limits
 - Grab area needs the Mac's "Copy picture of selected area to the clipboard" shortcut switched on, under Keyboard > Keyboard Shortcuts > Screenshots.
 - Grab markup with Shottr: the first time, Shottr asks whether to allow links from other apps, and what happens after the capture is set in Shottr. With Preview: it needs the same Mac shortcut as Grab area, the picture also stays on the clipboard, and Preview comes to the front.
-- A card gets its chat name and opens its own session by reading three fields (two ids and the title) from the Claude app's private session records. If a Claude update moves those records, cards show the folder only and fall back to just bringing Claude forward.
+- A row gets its chat name and opens its own session by reading three fields (two ids and the title) from the Claude app's private session records. If a Claude update moves those records, rows show the folder only and fall back to just bringing Claude forward.
 - The panel's hands-free state is its own guess. If you stop Wispr from the Mac instead of the panel, tap Discard to reset it.
 - The top 34 px are left empty because macOS draws its menu bar there.
 - If the Dock moves onto the Corsair, taps stop: the Dock keeps an invisible window over the display it lives on. Corsair Ctrl restarts the Dock when it sees this, at most once in ten minutes, and shows a strip across the top of the panel while taps are off. The log line starts with `[dock]`.

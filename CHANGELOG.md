@@ -2,6 +2,23 @@
 
 What changed in Corsair Ctrl, newest first. The reasons behind each change are in [spec.md](https://github.com/WOODWERD/corsair-ctrl/blob/main/spec.md).
 
+## v0.4.17 — 2026-12-23
+- **New: the Agents board is a list you manage.** Three groups replace the eight cards: Active, Saved for later and History, after the Tasks tab in Claude Duet. Fifteen rows show where eight cards did, and each group scrolls. Tap a row to open its session, as before.
+- **New: Save, Release and Dismiss.** Save keeps a session on the board until you release it, even after it ends. Dismiss takes a row out of History until that session does something new.
+- **New: a Claude Duet row** at the top of Active brings the Duet app forward. The panel cannot read Duet's own tasks.
+- Changed: a row shows its chat name on one line, cut short at about twenty characters. The folder name no longer shows when a chat has a name.
+- Checked: in the browser preview at 2560 × 720, rows are 65 px, five show per group, the key row still ends clear of the footer, and Save, Release and Dismiss move sample rows between groups. After a restart the log shows the page ready with no script error and the touch self-check passing. Not yet tested by touch on the Corsair.
+
+## v0.4.16 — 2026-12-23
+- **Fixed: the panel re-placed itself and checked its own touch answers about 120 times in a burst, a couple of times a minute.** Each step of an HDR brightness change on the main display set it off. Taps that landed in a burst could be dropped. It now acts only when the panel is hidden or in the wrong place.
+- **Fixed: the log erased itself every few minutes.** Those checks filled it, and at 1 MB it was deleted. It now fills slowly, and at 1 MB the old log is kept as `app.log.1`.
+
+## v0.4.15 — 2026-12-07
+- **New: keep new windows off the Corsair.** A switch in Settings, off by default. When it is on, a window that newly opens on the Corsair is moved to the middle of the main display, unless its app is on the allow-list, which starts with Spotify. A strip on the panel names the app for eight seconds, with Undo and Allow. Windows already there, and windows you drag there, are left alone.
+- Known limit: if an app is full screen on the Corsair, a new window can land on the Corsair's desktop behind it. Corsair Ctrl cannot reach a window there and leaves it; the log says so.
+- Settings is three columns wide.
+- More detail in the log about taps: `[touch]` lines that say what the touch driver asked the panel and what it was told. No content is logged.
+
 ## v0.4.14 — 2026-11-28
 - **WOODWERD Loop reviews can show on the Agents board.** Corsair Ctrl reads a small status file from a private GitHub repo once a minute, through `gh`, and shows each open review as a card marked Loop. A tap opens the review's page in the browser. Off until a status repo is named. The Loop skill does not write the file yet, so no real review appears until it does.
 

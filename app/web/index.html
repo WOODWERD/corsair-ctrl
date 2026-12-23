@@ -84,6 +84,13 @@ body.kiosk .frame{outline:0}
 .dockbar.on{display:flex}
 .dockbar b{font-weight:600}
 .dockbar code{font-family:var(--mono);font-size:var(--t-cap);color:var(--ink-soft)}
+/* Strip over the header for a few seconds after a new window was moved off the Corsair (v0.4.15).
+   It reports a move and is not a fault, so it takes the quiet accent fill, not a status colour. */
+.doorbar{position:absolute;left:0;top:34px;width:100%;height:89px;z-index:9;display:none;align-items:center;gap:13px;padding:0 21px;background:var(--accent-tint);border-bottom:2px solid var(--accent);color:var(--ink);font-size:var(--t-body);white-space:nowrap;overflow:hidden}
+.doorbar.on{display:flex}
+.doorbar b{font-weight:600}
+.doorbar .doorgap{flex:1}
+.doorbar .btn{min-height:65px;padding:0 34px}
 .reserve.show{background:repeating-linear-gradient(135deg,var(--line) 0 8px,transparent 8px 16px);display:flex;align-items:center;justify-content:center;font-size:var(--t-micro);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
 
 /* Row 2: product header */
@@ -144,27 +151,30 @@ body.kiosk .frame{outline:0}
 .strip{display:flex;align-items:center;gap:13px;padding:13px 21px;border-radius:8px;background:var(--attention-tint);font-size:var(--t-body)}
 .strip b{font-weight:600}
 .strip span{color:var(--ink-soft)}
-.cards{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:13px}
-.card{border-radius:13px;background:var(--surface);border:1px solid var(--line);padding:21px;display:flex;flex-direction:column;gap:8px;text-align:left;min-width:0;position:relative}
-.card:active{background:var(--accent-tint)}
-.card .st{display:flex;align-items:center;gap:8px;font-size:var(--t-cap);font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft)}
-.card .nm{font-size:var(--t-h2);font-weight:600;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;width:100%}
-.card .mt .fo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;margin-left:13px}
-.card .mt .ago{flex:none}
-.card .la{font-size:var(--t-body);line-height:1.35;color:var(--ink-soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:1}
-.card .mt{display:flex;justify-content:space-between;width:100%;font-family:var(--mono);font-size:var(--t-cap);color:var(--ink-soft);font-variant-numeric:tabular-nums}
-.card.needs{border:3px solid var(--attention);padding:19px;background:var(--attention-tint)}
-.card.needs .st,.card.needs .la{color:var(--ink)}
-.card.idle{background:transparent}
-.card.more{align-items:center;justify-content:center;text-align:center;border-style:dashed;border-color:var(--line-strong);background:transparent;gap:5px}
-.card.more .big{font-size:var(--t-h1);font-weight:500;font-variant-numeric:tabular-nums;line-height:1}
-.card.more .sub{font-size:var(--t-body);color:var(--ink-soft)}
-/* A WOODWERD Loop review among the session cards: same card, marked at the right of its status line. */
-.card.loop .st{width:100%}
-.card .loopmark{margin-left:auto;padding-left:8px;font-weight:500;color:var(--ink-soft)}
+/* The Agents board as a list (v0.4.17): three groups, Dense-list rows at the 65 px touch minimum. */
+.tl-cols{flex:1;min-height:0;display:grid;grid-template-columns:370fr 370fr 421fr;gap:13px}
+.tl-col{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.tl-head{flex:none;height:24px;display:flex;align-items:center;gap:8px;padding:0 13px;border-bottom:1px solid var(--line-strong);font-size:var(--t-micro);font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
+.tl-head b{margin-left:auto;font-family:var(--mono);font-weight:500;letter-spacing:0;color:var(--ink)}
+.tl-list{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
+.tl-list::-webkit-scrollbar{display:none}
+.tl-row{height:65px;display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
+.tl-row.needs{background:var(--attention-tint);box-shadow:inset 3px 0 0 var(--attention)}
+.tl-go{flex:1;min-width:0;display:flex;align-items:center;gap:13px;padding:0 8px 0 13px;text-align:left}
+.tl-go:active,.tl-act:active{background:var(--accent-tint)}
+.tl-go .dot,.tl-gap{flex:none;width:13px}
+.tl-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.tl-nm{font-size:var(--t-body);font-weight:600;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-de{display:flex;gap:8px;font-family:var(--mono);font-size:var(--t-micro);color:var(--ink-soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tl-row.needs .tl-de{color:var(--ink)}
+.tl-de .tl-la{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tl-de .ago{flex:none}
+.tl-mark{flex:none;align-self:center;padding-right:8px;font-size:var(--t-micro);font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft)}
+.tl-act{flex:none;width:76px;display:flex;align-items:center;justify-content:center;border-left:1px solid var(--line);font-size:var(--t-micro);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-soft)}
+.tl-col.tl-over::after{content:"";position:absolute;left:0;right:0;bottom:0;height:21px;pointer-events:none;background:linear-gradient(to top,var(--surface),transparent)}
+.tl-none{flex:1;display:flex;align-items:center;justify-content:center;padding:13px;text-align:center;font-size:var(--t-cap);color:var(--ink-soft)}
 .board{flex:1;min-height:0;display:flex;flex-direction:column;gap:13px}
-/* Key row under the board. With it the cards are 192 tall, so they tighten. */
-/* 02K: the key row is its own strip, set off from the Agents cards by a rule and a small band (v0.4.11). */
+/* 02K: the key row is its own strip, set off from the Agents list by a rule and a small band (v0.4.11). */
 .keyband{flex:none;display:flex;align-items:center;gap:13px;padding-top:10px;border-top:2px solid var(--line-strong);font-size:var(--t-cap);color:var(--ink-soft);margin-top:auto}
 .keyband .n{font-family:var(--mono)}
 .keyband .t{font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
@@ -172,10 +182,6 @@ body.kiosk .frame{outline:0}
 .keyrow .btn.glyph{min-height:0;height:89px;border-radius:13px;background:#595959;border-color:#595959;color:#fff}
 .keyrow .btn.glyph span{color:#fff}
 .keyrow .btn.glyph:active{background:#737373;border-color:#737373}
-.board .card{padding:16px;gap:5px}
-.board .card.needs{padding:14px}
-.board .card .la{-webkit-line-clamp:1;flex:none}
-.board .card .mt{margin-top:auto}
 .empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;border:1px dashed var(--line-strong);border-radius:13px}
 .empty .h{font-size:var(--t-h2);font-weight:600}
 .empty .b{font-size:var(--t-body);color:var(--ink-soft);max-width:900px}
@@ -338,11 +344,14 @@ body.folded .rail{border-right:1px solid var(--line-strong)}
 .apps .more.show{opacity:1}
 .row.tap{cursor:pointer}
 .empty .btn{margin-top:13px;padding:0 34px;min-height:65px}
-.sheet{width:748px;display:none;grid-template-columns:1fr 1fr;gap:21px;align-content:start}
+.sheet{width:1122px;display:none;grid-template-columns:1fr 1fr 1fr;gap:21px;align-content:start}
 .sheet.open{display:grid}
 .sheet h2{grid-column:1 / -1}
 .sheet .col{display:flex;flex-direction:column;gap:8px;min-width:0}
 .sheet .col.actions{gap:13px}
+/* Settings, third column: the apps allowed to open windows on the Corsair. One button each; a tap removes it. */
+.doorlist{display:flex;flex-direction:column;gap:8px;max-height:211px;overflow-y:auto}
+.doorlist:empty::after{content:"No app is allowed.";font-size:var(--t-cap);color:var(--ink-soft);padding:8px 0}
 .sheet .btn{min-height:65px;flex:none}
 .btn.primary{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
 </style>
@@ -351,6 +360,7 @@ body.folded .rail{border-right:1px solid var(--line-strong)}
 <div class="panel" id="panel">
   <div class="reserve"></div>
   <div class="dockbar" id="dockbar" role="status"><span class="dot attention" id="dockbar-dot"></span><b id="dockbar-lead"></b><span id="dockbar-rest"></span><code id="dockbar-cmd"></code></div>
+  <div class="doorbar" id="doorbar" role="status"><span><b id="doorbar-app"></b> opened a window on the Corsair. It is now on the main display.</span><span class="doorgap"></span><button class="btn" id="doorbar-undo">Undo</button><button class="btn" id="doorbar-allow"></button></div>
 
   <header class="header">
     <span class="name">Corsair Ctrl</span>
@@ -385,7 +395,7 @@ body.folded .rail{border-right:1px solid var(--line-strong)}
     </section>
 
     <section class="area">
-      <div class="area-band"><span class="n">02</span><span class="t">Agents</span><span class="p">Claude Code sessions and Loop reviews. Tap a card to open it.</span><span class="s" id="s-board"></span></div>
+      <div class="area-band"><span class="n">02</span><span class="t">Agents</span><span class="p">Claude Code sessions and Loop reviews. Tap a row to open it.</span><span class="s" id="s-board"></span></div>
       <div class="area-body">
         <div class="board" id="board"></div>
         <div class="keyband" role="presentation"><span class="n">02K</span><span class="t">Keys</span><span class="p">Go to the app in front</span></div><div class="keyrow" id="keys"><button class="btn glyph" data-key="esc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg><span>Esc</span></button><button class="btn glyph" data-key="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5L4 9l4 4"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Undo</span></button><button class="btn glyph" data-key="copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><span>Copy</span></button><button class="btn glyph" data-key="paste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/></svg><span>Paste</span></button><button class="btn glyph" data-key="grab-area"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M12 9v6M9 12h6"/></svg><span>Grab area</span></button><button class="btn glyph" data-key="grab-markup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M8 20H4v-4"/><path d="M12 20l1-4 6-6 3 3-6 6z"/></svg><span>Grab markup</span></button><button class="btn glyph" data-key="switch-back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg><span>Prev app</span></button><button class="btn glyph" data-key="switch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg><span>Next app</span></button></div>
@@ -541,6 +551,13 @@ body.folded .rail{border-right:1px solid var(--line-strong)}
       <button class="btn stop" id="b-quit">Quit Corsair Ctrl</button>
       <button class="btn primary" id="close-settings">Done</button>
     </div>
+    <div class="col">
+      <div class="k">Keep new windows off the Corsair</div>
+      <button class="btn" id="b-door"></button>
+      <div class="k">Allowed on the Corsair</div>
+      <div class="doorlist" id="doorlist"></div>
+      <button class="btn" id="b-door-add"></button>
+    </div>
   </aside>
 </div>
 
@@ -592,6 +609,16 @@ function renderStatus() {
   $("b-ax").hidden = s.ax;
   $("b-login").textContent = s.login ? "Start at login: on" : "Start at login: off";
   $("b-start").textContent = ST.startApp ? `At start: ${ST.startApp} · turn off` : `Open ${ST.front || "the front app"} at start`;
+  const door = ST.door || { on: false, allow: [] };
+  $("b-door").textContent = door.on ? "On · turn off" : "Off · turn on";
+  $("b-door").classList.toggle("on", !!door.on);
+  $("b-door-add").textContent = `Allow ${ST.front || "the app in front"}`;
+  const doorKey = JSON.stringify(door.allow || []);
+  if (doorKey !== doorDrawn) {   // rebuilt only when the list changes, so a tap is never lost to a redraw
+    doorDrawn = doorKey;
+    $("doorlist").innerHTML = (door.allow || []).map(a => `<button class="btn" data-id="${esc(a.id)}">${esc(a.name)} · remove</button>`).join("");
+    $("doorlist").querySelectorAll("button").forEach(b => b.onclick = () => post({ action: "door", do: "remove", id: b.dataset.id }));
+  }
   $("lastline").textContent = ST.lastLine || "";
   document.documentElement.dataset.theme = ST.theme;
   document.body.classList.toggle("folded", !!ST.folded);
@@ -669,39 +696,58 @@ function renderBoard() {
     }
     return;
   }
-  const sessions = ST.sessions.map(s => ({ id: s.id, state: s.state, label: LABEL[s.state] || s.state, head: s.title || s.name,
-    last: s.last, since: s.since, foot: s.title ? s.name : s.id.slice(0, 8) }));
-  // A Loop set with no name is one whose name is kept off the board: it shows its area instead.
+  const sessions = ST.sessions.map(s => ({ id: s.id, state: s.closed ? "idle" : s.state, label: s.closed ? "Closed" : LABEL[s.state] || s.state,
+    head: s.title || s.name, last: s.closed ? "Closed" : s.last, since: s.since, saved: !!s.saved }));
   const loops = (ST.loop || []).map(l => ({ loop: true, id: l.id, state: LOOP_AS[l.state] || "idle", label: LOOP_LABEL[l.state] || l.state,
-    head: l.name ? [l.name, l.round].filter(Boolean).join(" ") : (l.area || "Loop set"), last: l.note || "", since: l.since,
-    foot: [l.open ? `${l.open} open` : "", l.ask ? `${l.ask} ${l.ask === 1 ? "question" : "questions"}` : ""].filter(Boolean).join(", ") }));
-  const list = [...sessions, ...loops].sort((a, b) => (ORDER[a.state] - ORDER[b.state]) || (b.since - a.since)).slice(0, 8);
-  if (!list.length) {
-    band.innerHTML = `<span class="dot idle"></span>No sessions`;
-    if (boardKey !== "empty") {
-      boardKey = "empty";
-      board.innerHTML = `<div class="empty"><div class="h">No sessions yet</div>
-        <div class="b">A card appears here when a Claude Code session starts or you send it a prompt. Sessions already open need to be reopened once to pick up the hooks.</div></div>`;
-    }
-    return;
-  }
-  const needs = list.filter(s => s.state === "needs").length, working = list.filter(s => s.state === "working").length;
+    head: l.name ? [l.name, l.round].filter(Boolean).join(" ") : (l.area || "Loop set"), last: l.note || LOOP_LABEL[l.state] || "", since: l.since, saved: !!l.saved,
+    over: l.state === "finished" }));
+  const all = [...sessions, ...loops];
+  const active = all.filter(s => !s.saved && !s.over && s.state !== "idle").sort((a, b) => (ORDER[a.state] - ORDER[b.state]) || (b.since - a.since));
+  const saved = all.filter(s => s.saved).sort((a, b) => b.since - a.since);
+  const history = all.filter(s => !s.saved && (s.over || s.state === "idle")).sort((a, b) => b.since - a.since);
+  const needs = all.filter(s => s.state === "needs").length, working = all.filter(s => s.state === "working").length;
   band.innerHTML = needs ? `<span class="dot attention"></span>${needs} ${needs === 1 ? "needs" : "need"} you`
     : working ? `<span class="dot pulse"></span>${working} working` : `<span class="dot"></span>Nothing waiting`;
-  // Rebuild the cards only when something other than the clock changed, so a press is never interrupted.
-  const key = JSON.stringify(list.map(s => [s.id, s.state, s.label, s.head, s.last, s.foot, !!s.loop]));
+  // Rebuild the rows only when something other than the clock changed, so a press is never interrupted.
+  const key = JSON.stringify(all.map(s => [s.id, s.state, s.label, s.head, s.last, s.saved, !!s.loop]));
   if (key !== boardKey) {
     boardKey = key;
-    board.innerHTML = `<div class="cards">${list.map(s => `
-      <button class="card ${s.state}${s.loop ? " loop" : ""}" data-id="${esc(s.id)}"${s.loop ? ' data-loop="1"' : ""}>
-        <span class="st"><span class="${DOT[s.state] || "dot idle"}"></span>${esc(s.label)}${s.loop ? '<span class="loopmark">Loop</span>' : ""}</span>
-        <span class="nm">${esc(s.head)}</span>
-        <span class="la">${esc(s.last)}</span>
-        <span class="mt"><span class="ago" data-since="${s.since}"></span><span class="fo">${esc(s.foot)}</span></span>
-      </button>`).join("")}</div>`;
-    board.querySelectorAll(".card").forEach(c => c.onclick = () => post({ action: c.dataset.loop ? "loop" : "jump", id: c.dataset.id }));
+    const kind = s => s.loop ? ' data-loop="1"' : "";
+    const act = (s, what, word) => `<button class="tl-act" data-do="${what}" data-id="${esc(s.id)}"${kind(s)}>${word}</button>`;
+    const row = (s, acts) => `<div class="tl-row ${s.state}">
+        <button class="tl-go" data-id="${esc(s.id)}"${kind(s)}><span class="${DOT[s.state] || "dot idle"}"></span>
+          <span class="tl-tx"><span class="tl-nm">${esc(s.head)}</span>
+          <span class="tl-de"><span class="ago" data-since="${s.since}"></span><span class="tl-la">${esc(s.last)}</span></span></span>
+          ${s.loop ? '<span class="tl-mark">Loop</span>' : ""}</button>${acts}</div>`;
+    const col = (name, rows, body, none) => `<div class="tl-col"><div class="tl-head">${name}<b>${rows.length}</b></div>
+      <div class="tl-list">${body}${rows.length ? "" : `<div class="tl-none">${none}</div>`}</div></div>`;
+    const duet = `<div class="tl-row"><button class="tl-go" data-do="duet"><span class="tl-gap"></span>
+      <span class="tl-tx"><span class="tl-nm">Claude Duet</span><span class="tl-de"><span class="tl-la">Bring Duet to the front</span></span></span>
+      <span class="tl-mark">Open</span></button></div>`;
+    board.innerHTML = `<div class="tl-cols">
+      ${col("Active", active, duet + active.map(s => row(s, act(s, "save", "Save"))).join(""), "")}
+      ${col("Saved for later", saved, saved.map(s => row(s, act(s, "release", "Release"))).join(""), "Nothing saved. Save keeps a session here until you release it.")}
+      ${col("History", history, history.map(s => row(s, act(s, "save", "Save") + act(s, "dismiss", "Dismiss"))).join(""), "Nothing finished yet.")}</div>`;
+    board.querySelectorAll(".tl-go, .tl-act").forEach(c => c.onclick = () => {
+      const m = { action: c.dataset.do || (c.dataset.loop ? "loop" : "jump"), id: c.dataset.id, loop: !!c.dataset.loop };
+      bridge ? post(m) : mock(m, !!c.dataset.loop);
+    });
+    // A column with rows below the fold fades at its foot until it is scrolled to the end.
+    board.querySelectorAll(".tl-list").forEach(l => {
+      const over = () => l.parentElement.classList.toggle("tl-over", l.scrollHeight - l.clientHeight - l.scrollTop > 2);
+      l.onscroll = over; over();
+    });
   }
   board.querySelectorAll(".ago").forEach(e => e.textContent = age(+e.dataset.since));
+}
+/* Preview only: with no app behind the page, Save, Release, Dismiss and a tap act on the sample data. */
+function mock(m, loop) {
+  const list = loop ? ST.loop : ST.sessions, s = list.find(x => x.id === m.id);
+  if (m.action === "save" && s) s.saved = true;
+  if (m.action === "release" && s) s.saved = false;
+  if (m.action === "dismiss" && s) list.splice(list.indexOf(s), 1);
+  if (m.action === "jump" && s && s.state === "done") { s.state = "idle"; s.since = Date.now() / 1000; }
+  renderBoard();
 }
 
 /* ── 03 Apps ────────────────────────────────────────────────── */
@@ -841,9 +887,20 @@ function renderDock() {
   $("dockbar-lead").textContent = d[0]; $("dockbar-rest").textContent = d[1]; $("dockbar-cmd").textContent = d[2];
 }
 
+/* The strip shows for eight seconds after a move, or until Undo or Allow is tapped. */
+let doorDrawn = null, doorSeen = 0;
+function renderDoor() {
+  const m = (ST.door || {}).moved || {};
+  const show = !!m.seq && m.seq !== doorSeen && Date.now() / 1000 - m.at < 8;
+  $("doorbar").classList.toggle("on", show);
+  if (!show) return;
+  $("doorbar-app").textContent = m.app; $("doorbar-allow").textContent = `Allow ${m.app} on the Corsair`;
+}
+function doorAnswer(what) { doorSeen = ((ST.door || {}).moved || {}).seq || 0; post({ action: "door", do: what }); renderDoor(); }
+
 function render() {
   if (!ST) return;
-  renderDock(); renderStatus(); renderGlance(); renderBoard(); renderApps(); renderMedia(); renderVoice();
+  renderDock(); renderDoor(); renderStatus(); renderGlance(); renderBoard(); renderApps(); renderMedia(); renderVoice();
 }
 window.ctrlUpdate = s => { ST = s; render(); };
 window.ctrlIcons = m => { Object.assign(ICONS, m); appsKey = ""; renderApps(); };
@@ -893,6 +950,10 @@ $("b-ax").onclick = () => post({ action: "accessibility" });
 $("b-login").onclick = () => post({ action: "login", on: !ST?.status.login });
 $("b-start").onclick = () => post({ action: "startapp", on: !ST?.startApp });
 $("b-quit").onclick = () => post({ action: "quit" });
+$("b-door").onclick = () => post({ action: "door", do: ST?.door?.on ? "off" : "on" });
+$("b-door-add").onclick = () => post({ action: "door", do: "add" });
+$("doorbar-undo").onclick = () => doorAnswer("undo");
+$("doorbar-allow").onclick = () => doorAnswer("allow");
 $("next-row").onclick = () => { if (ST && ST.glance.calendar === "unknown") post({ action: "calendar" }); };
 
 function fit() { $("panel").style.transform = `scale(${innerHeight / 720})`; }   // by height: the window narrows when folded
@@ -900,19 +961,26 @@ addEventListener("resize", fit); fit();
 clock();
 if (bridge) document.fonts.ready.then(() => post({ action: "log", text:
   `page ready ${innerWidth}x${innerHeight} @${devicePixelRatio}x · fonts ${[...document.fonts].filter(f => f.status === "loaded").length}/${document.fonts.size} loaded · body ${getComputedStyle(document.body).fontFamily.split(",")[0]}` }));
-setInterval(() => { clock(); if (ST) { renderBoard(); if (V === "handsfree") renderVoice(); if (dragVol == null) renderMedia(); } }, 1000);
+setInterval(() => { clock(); if (ST) { renderDoor(); renderBoard(); if (V === "handsfree") renderVoice(); if (dragVol == null) renderMedia(); } }, 1000);
 setInterval(() => { if (ST) renderGlance(); }, 30000);
 
 /* Opened in a browser with no app behind it: show sample data so the page can be checked. */
 if (!bridge) {
   const now = Date.now() / 1000;
   window.ctrlUpdate({
-    version: "0.4.14", dock: new URLSearchParams(location.search).get("dock") || "", theme: new URLSearchParams(location.search).get("theme") || "auto", markup: new URLSearchParams(location.search).has("noshottr") ? "preview" : "shottr", shottr: !new URLSearchParams(location.search).has("noshottr"), front: "Claude", lastLine: "20:41:02  Stop esp-ctrl",
+    version: "0.4.17", door: { on: true, allow: [{ id: "s", name: "Spotify" }], moved: new URLSearchParams(location.search).has("door") ? { seq: 1, app: "TextEdit", at: now + 1e6 } : {} }, dock: new URLSearchParams(location.search).get("dock") || "", theme: new URLSearchParams(location.search).get("theme") || "auto", markup: new URLSearchParams(location.search).has("noshottr") ? "preview" : "shottr", shottr: !new URLSearchParams(location.search).has("noshottr"), front: "Claude", lastLine: "20:41:02  Stop esp-ctrl",
     sessions: location.search.includes("empty") ? [] : [
-      { id: "3a4b7578-aaaa", name: "edge-ctrl", state: "needs", since: now - 120, last: "Claude needs your permission to use Bash" },
-      { id: "7f20d1c4-bbbb", name: "esp-ctrl", state: "working", since: now - 38, last: "Using Edit" },
-      { id: "a04c93e1-cccc", name: "cyd-flow-ctrl", state: "done", since: now - 360, last: "Finished" },
-      { id: "5d77b012-dddd", name: "icon-ctrl", state: "idle", since: now - 3700, last: "Session started" },
+      { id: "3a4b7578-aaaa", name: "corsair-ctrl", title: "Agents board as a list", state: "needs", since: now - 120, last: "Needs your permission to use Bash" },
+      { id: "7f20d1c4-bbbb", name: "esp-ctrl", title: "Flash page wording", state: "working", since: now - 38, last: "Using Edit" },
+      { id: "b1c2d3e4-eeee", name: "box-ctrl", title: "Label sheet layout", state: "working", since: now - 410, last: "Using Read" },
+      { id: "a04c93e1-cccc", name: "cyd-flow-ctrl", title: "Button hold timing", state: "done", since: now - 360, last: "Finished" },
+      { id: "c9d8e7f6-ffff", name: "icon-ctrl", title: "Fastener set check", state: "done", since: now - 1500, last: "Waiting for your reply" },
+      { id: "d4e5f6a7-gggg", name: "tool-ctrl", title: "Import from a spreadsheet", state: "idle", since: now - 9000, last: "Finished", saved: true },
+      { id: "e5f6a7b8-hhhh", name: "media-ctrl", title: "Volume step on the dial", state: "working", since: now - 200, last: "Using Bash", saved: true },
+      { id: "f6a7b8c9-iiii", name: "filament-ctrl", title: "Spool count by shelf", state: "idle", since: now - 90000, last: "Closed", saved: true, closed: true },
+      { id: "5d77b012-dddd", name: "icon-ctrl", title: "Gallery page spacing", state: "idle", since: now - 3700, last: "Finished" },
+      { id: "0a1b2c3d-jjjj", name: "next-ctrl", title: "Tomorrow list order", state: "idle", since: now - 8200, last: "Finished" },
+      { id: "1b2c3d4e-kkkk", name: "stack-ctrl", title: "Stack height readout", state: "idle", since: now - 20000, last: "Session started" },
     ],
     loop: !new URLSearchParams(location.search).has("loop") ? [] : [
       { id: "lp-1", name: "Sample House", round: "X1.0.4", state: "ready", note: "Sheets A-101 and A-201 changed", open: 0, ask: 0, since: now - 900 },

@@ -8,8 +8,9 @@ import ServiceManagement
 import ApplicationServices
 
 let PORT: UInt16 = 47616
-let VERSION = "0.4.14"
+let VERSION = "0.4.17"
 let CLAUDE_BUNDLE = "com.anthropic.claudefordesktop"
+let DUET_BUNDLE = "com.anthropic.aibo.macOS"
 
 struct Config: Codable {
     var apps: [String] = [CLAUDE_BUNDLE, "com.autodesk.fusion360", "com.google.Chrome", "com.apple.finder"]
@@ -40,6 +41,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     private let media = Media()
     private let dockGuard = DockGuard()
     private let loop = LoopStatus()
+    private let doorman = Doorman()
     private var dock = ""
     private var server: Server?
     private var front = NSWorkspace.shared.frontmostApplication
@@ -66,6 +68,8 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     }
     private var touchRunning = false
     private var folded = UserDefaults.standard.bool(forKey: "folded")
+    private var loopSaved: Set<String> { Set(UserDefaults.standard.stringArray(forKey: "loopSaved") ?? []) }
+    private var loopGone: [String: Double] { UserDefaults.standard.dictionary(forKey: "loopGone") as? [String: Double] ?? [:] }
     private var iconsSent: Set<String> = []
     private var loginEnabled = false
     private var lastLine = ""
@@ -98,6 +102,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         Log.write("[start] accessibility trusted: \(AXIsProcessTrustedWithOptions(opts))")
         loop.onChange = { [weak self] in self?.push() }
         loop.start()
+        TouchCheck.run("start")
 
         server = Server(port: PORT, onEvent: { [weak self] body in self?.hookEvent(body) }, onFail: { reason in
             Log.write("[fatal] cannot listen on 127.0.0.1:\(PORT): \(reason). Is Corsair Ctrl already running?")
@@ -149,6 +154,10 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             dockGuard.pretendOnce()
         }
         Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.checkDock() }
+        doorman.onChange = { [weak self] in self?.push() }
+        doorman.onNote = { [weak self] line in self?.note(line) }
+        Log.write("[door] keeping new windows off the Corsair: \(doorman.on ? "on" : "off")")
+        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.checkDoor() }
         Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in self?.refreshStatus() }
         Timer.scheduledTimer(withTimeInterval: 15 * 60, repeats: true) { [weak self] _ in self?.glance.refreshWeather() }
         Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.glance.refreshCalendar() }
@@ -281,14 +290,37 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         dockGuard.check(display: CGDisplayBounds(id))
     }
 
+    /// Hands the doorman the Corsair and the usable part of the main display, in window-server
+    /// coordinates. Reading the screens is quick; the doorman does its looking off the main thread.
+    private func checkDoor() {
+        guard doorman.on, let screen = corsairScreen(), let primary = NSScreen.screens.first, screen != primary,
+              let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID else { return }
+        let v = primary.visibleFrame
+        let main = CGRect(x: v.minX, y: primary.frame.maxY - v.maxY, width: v.width, height: v.height)
+        // The app set to open beside the panel belongs on the Corsair.
+        var skip: Set<String> = []
+        if let start = UserDefaults.standard.string(forKey: "startApp") { skip.insert(start) }
+        // For testing a move without a window on the Corsair: `defaults write com.woodwerd.corsairctrl
+        // doormanTestArea "x,y,w,h"` makes that rectangle stand in for the Corsair until the key is deleted.
+        var corsair = CGDisplayBounds(id)
+        let t = (UserDefaults.standard.string(forKey: "doormanTestArea") ?? "").split(separator: ",").compactMap { Double($0) }
+        if t.count == 4 { corsair = CGRect(x: t[0], y: t[1], width: t[2], height: t[3]) }
+        doorman.tick(corsair: corsair, main: main, skip: skip)
+    }
+
     private func place() {
         if let s = corsairScreen() {
             // Folded, the window shrinks to Glance and the fold rail (439 of 2560), on the left,
             // and whatever is behind the rest of the screen can be seen and used.
             var frame = s.frame
             if folded { frame.size.width = (439 * s.frame.height / 720).rounded() }
+            // macOS posts the screen notice for every step of an HDR brightness ramp on any
+            // display, about sixty a second, with nothing moved. Only a panel that is hidden
+            // or in the wrong place is placed, so those notices cost the main thread nothing.
+            if panel.isVisible, panel.frame == frame { return }
             panel.setFrame(frame, display: true)
             panel.orderFrontRegardless()
+            TouchCheck.run("placed")
         } else if panel.isVisible {
             panel.orderOut(nil)
             Log.write("[screen] no Corsair display found; panel hidden")
@@ -330,7 +362,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         let now = CFAbsoluteTimeGetCurrent()
         guard force || now - titlesAt > 3 else { return }
         titlesAt = now
-        links.refreshTitles(store.top.map(\.id)) { [weak self] changed in if changed { self?.push() } }
+        links.refreshTitles(store.board.map(\.id)) { [weak self] changed in if changed { self?.push() } }
     }
 
     private func refreshStatus() {
@@ -511,12 +543,13 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             "theme": UserDefaults.standard.string(forKey: "theme") ?? "auto",
             "markup": markupApp,
             "shottr": shottrInstalled,
-            "sessions": store.top.map { ["id": $0.id, "name": SessionStore.folder($0),
-                                         "title": links.title(for: $0.id) ?? "", "state": $0.state,
-                                         "since": $0.since, "last": $0.last] },
-            "loop": loopSample + loop.items.map { ["id": $0.id, "name": $0.name, "area": $0.area, "round": $0.round,
+            "sessions": store.board.map { ["id": $0.id, "name": SessionStore.folder($0),
+                                           "title": links.title(for: $0.id) ?? "", "state": $0.state,
+                                           "since": $0.since, "last": $0.last,
+                                           "saved": $0.saved == true, "closed": $0.closed == true] },
+            "loop": loopSample + loop.items.filter { ($0.at) > (loopGone[$0.id] ?? 0) }.map { ["id": $0.id, "name": $0.name, "area": $0.area, "round": $0.round,
                                                    "state": $0.state, "note": $0.note, "open": $0.open, "ask": $0.ask,
-                                                   "since": $0.at] },
+                                                   "since": $0.at, "saved": loopSaved.contains($0.id)] },
             "apps": appList,
             "front": front?.localizedName ?? "",
             "status": [
@@ -530,6 +563,10 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             "folded": folded,
             "dock": dock,
             "startApp": UserDefaults.standard.string(forKey: "startAppName") ?? "",
+            "door": [
+                "on": doorman.on, "allow": doorman.allowList,
+                "moved": doorman.last.map { ["seq": $0.seq, "app": $0.app, "at": $0.at] as [String: Any] } ?? [:],
+            ] as [String: Any],
         ]
     }
 
@@ -587,6 +624,40 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
                     self.apps.activate(CLAUDE_BUNDLE) { _ in self.note("Opened Claude; could not find \(name)") }
                 }
             }
+        case "save", "release":
+            // Saved for later: a session is kept in the store, a Loop review by its id in the app's settings.
+            guard let id = m["id"] as? String else { return }
+            let on = action == "save"
+            if m["loop"] as? Bool == true {
+                var ids = loopSaved
+                if on { ids.insert(id) } else { ids.remove(id) }
+                UserDefaults.standard.set(Array(ids), forKey: "loopSaved")
+                note(on ? "Saved a Loop review for later" : "Released a Loop review")
+            } else if let line = store.setSaved(id, on) { note(line) }
+            push()
+        case "dismiss":
+            // Off the board until it does something new. A Loop review is held back until its time changes.
+            guard let id = m["id"] as? String else { return }
+            if m["loop"] as? Bool == true {
+                var gone = loopGone
+                gone[id] = loop.items.first { $0.id == id }?.at ?? Date().timeIntervalSince1970
+                UserDefaults.standard.set(gone, forKey: "loopGone")
+                note("Dismissed a Loop review")
+            } else if let line = store.dismiss(id) { note(line) }
+            push()
+        case "duet":
+            // Launch Services is asked off the main thread, which the touch driver needs free.
+            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+                guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: DUET_BUNDLE) else {
+                    DispatchQueue.main.async { self?.note("Claude Duet is not installed") }
+                    return
+                }
+                let cfg = NSWorkspace.OpenConfiguration()
+                cfg.activates = true
+                NSWorkspace.shared.openApplication(at: url, configuration: cfg) { _, err in
+                    DispatchQueue.main.async { self?.note(err == nil ? "Opened Claude Duet" : "Could not open Claude Duet") }
+                }
+            }
         case "new":
             let kind = m["what"] as? String ?? "chat"
             let (url, what) = kind == "code" ? (SessionLinks.newCode, "New Code session")
@@ -620,6 +691,24 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
                 if let id = d.string(forKey: "startApp") { returnWindow(id: id, name: d.string(forKey: "startAppName") ?? id) }
                 d.removeObject(forKey: "startApp"); d.removeObject(forKey: "startAppName")
                 note("No app is opened at start")
+            }
+            push()
+        case "door":
+            switch m["do"] as? String ?? "" {
+            case "on", "off":
+                doorman.set(on: m["do"] as? String == "on")
+                note(doorman.on ? "New windows are kept off the Corsair" : "New windows are left where they open")
+            case "undo": doorman.undo(allowIt: false)
+            case "allow": doorman.undo(allowIt: true)
+            case "add":
+                guard let a = front, let id = a.bundleIdentifier, id != Bundle.main.bundleIdentifier else { note("Bring the app to the front first, then allow it"); return }
+                doorman.allow(id: id, name: a.localizedName ?? id)
+                note("\(a.localizedName ?? id) is allowed on the Corsair")
+            case "remove":
+                guard let id = m["id"] as? String, let name = doorman.allow[id] else { return }
+                doorman.disallow(id: id)
+                note("\(name) is no longer allowed on the Corsair")
+            default: break
             }
             push()
         case "markup":
@@ -657,7 +746,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
 }
 
 setvbuf(stdout, nil, _IOLBF, 0)
-let app = NSApplication.shared
+let app = CorsairApplication.shared
 let delegate = App()
 app.delegate = delegate
 app.run()
